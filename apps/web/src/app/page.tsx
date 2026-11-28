@@ -128,24 +128,30 @@ export default async function HomePage() {
       <section className="frame categories section-space">
         <SectionHead eyebrow="КАТАЛОГ" title="Всё по категориям" />
         <div className="category-grid">
-          {categories.map((c, i) => (
-            <Link
-              key={c.id}
-              href={`/catalog?cat=${encodeURIComponent(c.handle)}`}
-              className="category-card"
-            >
-              <Image
-                src={categoryImage(c.name, i)}
-                alt=""
-                width={420}
-                height={280}
-                loading="lazy"
-              />
-              <div className="category-bottom">
-                <h3>{c.name}</h3>
-              </div>
-            </Link>
-          ))}
+          {categories.map((c, i) => {
+            const artwork = categoryImage(c.name, i)
+            const tools = artwork === "/assets/amper-categories/category-tools.webp"
+            return (
+              <Link
+                key={c.id}
+                href={`/catalog?cat=${encodeURIComponent(c.handle)}`}
+                className="category-card"
+              >
+                <picture>
+                  {tools && (
+                    <source
+                      media={i === 0 ? "(max-width: 700px)" : undefined}
+                      srcSet="/assets/amper-categories/category-tools-mobile.webp"
+                    />
+                  )}
+                  <Image src={artwork} alt="" width={420} height={280} loading="lazy" />
+                </picture>
+                <div className="category-bottom">
+                  <h3>{c.name}</h3>
+                </div>
+              </Link>
+            )
+          })}
         </div>
       </section>
 

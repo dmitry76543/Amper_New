@@ -93,6 +93,11 @@ const FALLBACK_IMAGES = [
 ]
 
 export function categoryImage(name: string, index = 0): string {
+  const artwork = new Map([
+    ["инструмент", "tools"], ["инструменты", "tools"], ["крепеж", "fixings"],
+    ["техника", "equipment"], ["хозтовары", "household"], ["электрика", "electrical"],
+  ]).get(name.trim().toLowerCase().replace(/ё/g, "е"))
+  if (artwork) return `/assets/amper-categories/category-${artwork}.webp`
   const lower = name.toLowerCase()
   for (const row of CATEGORY_IMAGES) {
     if (row.match.some((m) => lower.includes(m))) return row.image

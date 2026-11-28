@@ -15,6 +15,15 @@ import {
   type StoreProduct,
 } from "@/lib/medusa"
 
+const homeCategoryOrder = new Map([
+  ["инструмент", 0], ["инструменты", 0], ["электрика", 1],
+  ["крепеж", 2], ["техника", 3], ["хозтовары", 4],
+])
+
+function homeCategoryRank(name: string): number {
+  return homeCategoryOrder.get(name.trim().toLowerCase().replace(/ё/g, "е")) ?? Infinity
+}
+
 async function loadProducts(): Promise<StoreProduct[]> {
   try {
     const { products } = await medusa.store.product.list({
@@ -59,6 +68,7 @@ export default async function HomePage() {
   } catch {
     categories = []
   }
+  const categoryTiles = [...categories].sort((a, b) => homeCategoryRank(a.name) - homeCategoryRank(b.name))
   return (
     <>
       <section className="hero-section hero-refresh">
@@ -128,7 +138,7 @@ export default async function HomePage() {
       <section className="frame categories section-space">
         <SectionHead eyebrow="КАТАЛОГ" title="Всё по категориям" />
         <div className="category-grid">
-          {categories.map((c, i) => {
+          {categoryTiles.map((c, i) => {
             const artwork = categoryImage(c.name, i)
             const tools = artwork === "/assets/amper-categories/category-tools.webp"
             return (

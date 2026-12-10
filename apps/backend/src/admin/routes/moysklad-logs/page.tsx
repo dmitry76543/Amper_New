@@ -10,7 +10,7 @@ import {
   toast,
 } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { sdk } from "../../lib/sdk"
 
 type OpsLogKind = "catalog" | "stock" | "force-align" | "search-reindex"
@@ -69,28 +69,46 @@ function fmtDuration(ms?: number) {
   return `${m} мин ${s.toString().padStart(2, "0")} с`
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+const ELAPSED_LIMIT_MS = 7 * DAY_MS
+
+function fmtElapsed(finishedAt: number, now: number) {
+  if (!Number.isFinite(finishedAt)) return "—"
+
+  const age = Math.max(0, now - finishedAt)
+  if (age >= ELAPSED_LIMIT_MS) return "было давно"
+
+  const days = Math.floor(age / DAY_MS)
+  const seconds = Math.floor((age % DAY_MS) / 1000)
+  const elapsed = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":")
+  return `${days ? `${days}д ` : ""}${elapsed} назад`
+}
+
 const LOG_RULES: Array<{ what: string; when: string }> = [
   {
-    what: "Ручные операции (синк, выравнивание, пересборка поиска)",
-    when: "всегда",
+    what: "Ручные операции (\"Синк\", выравнивание, пересборка поиска)",
+    when: "Всегда",
   },
   {
     what: "Ночной тяжёлый каталог и ночной поиск",
-    when: "всегда",
+    when: "Всегда",
   },
   {
     what: "Период каталога (~15 мин)",
-    when: "ошибка всегда; успех — только если были изменения",
+    when: "\"Ошибки\" — всегда; \"Успех\" — только если были изменения",
   },
   {
     what: "Страховка остатков (~2 мин)",
-    when: "только ошибки (успех без шума — смотри «последняя сверка» на МойСклад)",
+    when: "Только \"Ошибки\"",
   },
 ]
 
 const MoyskladLogsPage = () => {
   const [kind, setKind] = useState<"all" | OpsLogKind>("all")
   const [showRules, setShowRules] = useState(false)
+  const [now, setNow] = useState(Date.now)
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["moysklad-ops-log", kind],
@@ -104,8 +122,22 @@ const MoyskladLogsPage = () => {
     refetchInterval: 15_000,
   })
 
-  const entries = data?.entries || []
+  const entries = useMemo(() => {
+    return (data?.entries || []).map((entry) => {
+      const endTime = entry.finishedAt || entry.at
+      return { ...entry, endMs: Date.parse(endTime), endLabel: fmt(endTime) }
+    })
+  }, [data?.entries])
   const retention = data?.retentionDays ?? 30
+  const hasRecentEntries = entries.some((entry) => now - entry.endMs < ELAPSED_LIMIT_MS)
+
+  useEffect(() => {
+    if (!hasRecentEntries) return
+
+    setNow(Date.now())
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [hasRecentEntries])
 
   const emptyHint = useMemo(() => {
     if (isLoading) return "Загрузка…"
@@ -227,7 +259,7 @@ const MoyskladLogsPage = () => {
       </div>
 
       {showRules ? (
-        <div className="mx-6 rounded-lg border border-ui-border-base p-4 flex flex-col gap-3">
+        <div className="mx-6 rounded-lg border border-sky-500 dark:border-sky-400 p-4 flex flex-col gap-3">
           <Text weight="plus">Что пишется в журнал</Text>
           <Text size="small" className="text-ui-fg-subtle">
             Хранение: последние {retention} дней (потолок по числу записей). Цель —
@@ -238,7 +270,7 @@ const MoyskladLogsPage = () => {
               <Table.Header>
                 <Table.Row>
                   <Table.HeaderCell>Вид операции</Table.HeaderCell>
-                  <Table.HeaderCell>В журнал</Table.HeaderCell>
+                  <Table.HeaderCell>Записывается в журнал</Table.HeaderCell>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
@@ -306,7 +338,10 @@ const MoyskladLogsPage = () => {
                 {entries.map((e) => (
                   <Table.Row key={e.id}>
                     <Table.Cell>
-                      <Text size="small">{fmt(e.at || e.finishedAt)}</Text>
+                      <Text size="small">{e.endLabel}</Text>
+                      <Text size="small" className="text-ui-fg-subtle whitespace-nowrap tabular-nums">
+                        {fmtElapsed(e.endMs, now)}
+                      </Text>
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex flex-col gap-1">

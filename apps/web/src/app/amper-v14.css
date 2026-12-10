@@ -876,9 +876,10 @@ h1,h2,h3,.task-head strong,.account-metric strong{
 
 /* AMPER v11 — object-specific high-resolution assets */
 .product-image>img{width:100%;height:100%;object-fit:cover;object-position:center 52%;filter:none}
-.gallery-stage{padding:0;background:#f1f2ef}
-.gallery-stage img{width:100%;height:100%;object-fit:cover;filter:none;transform:none!important}
-.gallery-thumb img{width:100%;height:100%;object-fit:cover;filter:none;transform:none!important}
+.product-gallery{--gallery-max-height:65svh}
+.gallery-stage{padding:0;background:#f1f2ef;max-height:var(--gallery-max-height)}
+.gallery-rail{max-height:var(--gallery-max-height)}
+.gallery-stage img,.gallery-thumb img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;filter:none;transform:none!important}
 .gallery-note{background:rgba(255,255,255,.9);border-radius:5px;padding:5px 7px;right:auto;max-width:85%}
 
 /* BEGIN AMPER SIGNAL PREMIUM v14 */

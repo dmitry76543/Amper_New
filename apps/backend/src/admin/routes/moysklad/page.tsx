@@ -84,7 +84,7 @@ const LAST_RUN_LABEL: Record<string, string> = {
 
 /** «В работе» — мягкий жёлтый, не путать с ошибкой (red) / orange Medusa */
 const BADGE_RUNNING_CLASS =
-  "!bg-yellow-400/15 !text-yellow-200 !border-yellow-500/35"
+  "!bg-yellow-400/15 !text-yellow-800 dark:!text-yellow-200 !border-yellow-500/35"
 
 const MoyskladPage = () => {
   const queryClient = useQueryClient()
@@ -262,7 +262,7 @@ const MoyskladPage = () => {
             <CloudArrowDown />
             {status === "error"
               ? "Повторить синхронизацию"
-              : "Синхронизировать сейчас"}
+              : "Синхронизировать вручную"}
           </Button>
           <div className="ml-auto flex max-w-md flex-col items-end gap-1">
             <Button
@@ -286,7 +286,7 @@ const MoyskladPage = () => {
       <div className="px-6 py-4 flex flex-col gap-4">
         <div className="rounded-lg border border-ui-border-base p-4 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Text weight="plus">Сейчас</Text>
+            <Text weight="plus">Синхронизация по расписанию</Text>
             {isLoading ? (
               <Badge>загрузка…</Badge>
             ) : status === "running" ? (
@@ -470,23 +470,24 @@ const MoyskladPage = () => {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Text weight="plus">Итог последнего прогона</Text>
+          <Text weight="plus">Итог последнего обновления</Text>
           {result ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Stat label="Создано" value={result.created} />
-              <Stat label="Обновлено" value={result.updated} />
+              <Stat label="Создано" value={result.created} tone="yellow" />
+              <Stat label="Обновлено" value={result.updated} tone="yellow" />
               <Stat label="Без изменений" value={result.unchanged} />
-              <Stat label="Ошибки товаров" value={result.skipped} />
-              <Stat label="Фото загружено" value={result.imagesSynced} />
-              <Stat label="Остатки обновлены" value={result.stockUpdated} />
+              <Stat label="Ошибки товаров" value={result.skipped} tone="red" />
+              <Stat label="Фото загружено" value={result.imagesSynced} tone="yellow" />
+              <Stat label="Остатки обновлены" value={result.stockUpdated} tone="yellow" />
               <Stat label="Остатки без изменений" value={result.stockUnchanged} />
-              <Stat label="Скрыто из каталога" value={result.hidden} />
+              <Stat label="Скрыто из каталога" value={result.hidden} tone="orange" />
               {typeof result.reservationsCleared === "number" ? (
                 <Stat label="Снято резервов" value={result.reservationsCleared} />
               ) : null}
               <Stat
                 label="Сообщений об ошибках"
                 value={result.errors?.length || 0}
+                tone="red"
               />
             </div>
           ) : (
@@ -651,14 +652,26 @@ function fmtDuration(ms: number) {
   return `${m} мин ${s.toString().padStart(2, "0")} с`
 }
 
-const Stat = ({ label, value }: { label: string; value?: number }) => (
-  <div className="rounded-md border border-ui-border-base px-3 py-2">
-    <Text size="xsmall" className="text-ui-fg-subtle">
-      {label}
-    </Text>
-    <Text weight="plus">{value ?? "—"}</Text>
-  </div>
-)
+const STAT_TONE = {
+  yellow: "text-yellow-800 dark:text-yellow-300",
+  red: "text-red-700 dark:text-ui-fg-error",
+  orange: "text-orange-700 dark:text-ui-tag-orange-text",
+}
+
+const Stat = ({ label, value, tone }: {
+  label: string
+  value?: number
+  tone?: keyof typeof STAT_TONE
+}) => {
+  const color = value && tone ? STAT_TONE[tone] : "text-ui-fg-base"
+
+  return (
+    <div className="rounded-md border border-ui-border-base px-3 py-2">
+      <Text size="xsmall" className={color}>{label}</Text>
+      <Text weight="plus" className={color}>{value ?? "—"}</Text>
+    </div>
+  )
+}
 
 export const config = defineRouteConfig({
   label: "МойСклад",

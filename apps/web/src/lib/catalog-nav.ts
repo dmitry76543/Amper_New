@@ -94,6 +94,7 @@ const FALLBACK_IMAGES = [
 
 export function categoryImage(name: string, index = 0): string {
   const artwork = new Map([
+    ["салюты", "fireworks"],
     ["инструмент", "tools"], ["инструменты", "tools"], ["крепеж", "fixings"],
     ["техника", "equipment"], ["хозтовары", "household"], ["электрика", "electrical"],
   ]).get(name.trim().toLowerCase().replace(/ё/g, "е"))
